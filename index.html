@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <title>TempMail - Local</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            background: #121214;
+            color: #e1e1e6;
+            max-width: 1000px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #00e5ff;
+            margin-bottom: 40px;
+        }
+
+        .arena {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+
+        .player-col {
+            flex: 1;
+            min-width: 320px;
+        }
+
+        .player-title {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #8d8d99;
+            border-bottom: 2px solid #323238;
+            padding-bottom: 10px;
+        }
+
+        .box {
+            background: #202024;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #323238;
+        }
+
+        input[type="text"],
+        textarea {
+            background: #121214;
+            color: #00e5ff;
+            border: 1px solid #323238;
+            padding: 10px;
+            font-family: monospace;
+            font-size: 14px;
+            width: 100%;
+            border-radius: 4px;
+            box-sizing: border-box;
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            color: #8d8d99;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        button {
+            background: #00e5ff;
+            color: #121214;
+            border: none;
+            padding: 10px 15px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background: #00b4cc;
+        }
+
+        .btn-attack {
+            background: #ff426a;
+            width: 100%;
+            font-size: 16px;
+        }
+
+        .btn-attack:hover {
+            background: #cc3555;
+        }
+
+        .timer {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #8d8d99;
+        }
+
+        #tempo {
+            color: #ff9000;
+            font-weight: bold;
+        }
+
+        .email-card {
+            background: #121214;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 10px;
+            border-left: 4px solid #00e5ff;
+        }
+
+        .email-meta {
+            font-size: 12px;
+            color: #8d8d99;
+            margin-bottom: 5px;
+        }
+
+        .email-corpo {
+            background: #202024;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>TempMail Local</h1>
+
+    <div class="arena">
+        <!-- LADO ESQUERDO -->
+        <div class="player-col">
+            <div class="player-title">Receptor</div>
+
+            <div class="box">
+                <label>Endereço de E-mail:</label>
+                <div style="display: flex; gap: 10px; margin-bottom: 0;">
+                    <input type="text" id="email-campo" readonly value="Gerando..." style="margin-bottom: 0;">
+                    <button onclick="copiar()">Copiar</button>
+                </div>
+                <div class="timer">Expirando em: <span id="tempo">05:00</span></div>
+            </div>
+
+            <div class="box">
+                <h3>Caixa de Entrada (<span id="contador">0</span>)</h3>
+                <div id="lista-emails">
+                    <p style="color: #8d8d99; text-align: center;">Aguardando ataque...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- LADO DIREITO -->
+        <div class="player-col">
+            <div class="player-title">Remetente:</div>
+
+            <div class="box">
+                <label>Para quem enviar? (Destinatário)</label>
+                <input type="text" id="input-to" value="" style="color: #ff9000;">
+
+                <label>Quem está enviando? (Remetente)</label>
+                <input type="text" id="input-from" value='"Policia Federal" <admin@pf.com>'>
+
+                <label>Assunto:</label>
+                <input type="text" id="input-subject" value="Aviso URGENTE DA PF">
+
+                <label>Mensagem:</label>
+                <textarea id="input-text" rows="4">O seu mandado de prisão da PF foi aceito com sucesso! A PF estar a caminho. Mentira, kkkkkkkkk</textarea>
+
+                <button class="btn-attack" onclick="enviar()">ENVIAR E-MAIL</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:3001/api/emails";
+        const API_SEND = "http://localhost:3001/api/enviar";
+        let meuEmail = "";
+        let segundosRestantes = 300;
+        let timerId = null;
+
+        // --- LÓGICA DO RECEPTOR ---
+        function gerarEmail() {
+            const idAleatorio = Math.floor(1000 + Math.random() * 9000);
+            meuEmail = `usuario${idAleatorio}@tempmail.local`;
+            document.getElementById("email-campo").value = meuEmail;
+            document.getElementById("input-to").value = meuEmail;
+
+            segundosRestantes = 300;
+            atualizarTimerVisual();
+            renderizar([]);
+
+            clearInterval(timerId);
+            timerId = setInterval(() => {
+                segundosRestantes--;
+                atualizarTimerVisual();
+                if (segundosRestantes <= 0) {
+                    clearInterval(timerId);
+                    gerarEmail();
+                }
+            }, 1000);
+        }
+
+        function atualizarTimerVisual() {
+            const min = Math.floor(segundosRestantes / 60);
+            const seg = segundosRestantes % 60;
+            document.getElementById("tempo").innerText = `${min < 10 ? '0' + min : min}:${seg < 10 ? '0' + seg : seg}`;
+        }
+
+        function copiar() {
+            const campo = document.getElementById("email-campo");
+            campo.select();
+            navigator.clipboard.writeText(campo.value);
+        }
+
+        async function buscarNovosEmails() {
+            if (!meuEmail) return;
+            try {
+                const res = await fetch(API_URL);
+                const todos = await res.json();
+                const meusEmails = todos.filter(email => email.to === meuEmail);
+                renderizar(meusEmails);
+            } catch (err) { }
+        }
+
+        function renderizar(lista) {
+            document.getElementById('contador').innerText = lista.length;
+            const painel = document.getElementById("lista-emails");
+
+            if (lista.length === 0) {
+                painel.innerHTML = '<p style="color: #8d8d99; text-align: center;">Aguarde...</p>';
+                return;
+            }
+
+            painel.innerHTML = "";
+            lista.forEach(mail => {
+                const div = document.createElement("div");
+                div.className = "email-card";
+                div.innerHTML = `
+                <div class="email-meta">De: ${mail.from} | Às ${new Date(mail.receivedAt).toLocaleTimeString()}</div>
+                <div style="font-weight: bold; margin-bottom: 5px;">Assunto: ${mail.subject}</div>
+                <div class="email-corpo">${mail.text}</div>
+                `;
+                painel.appendChild(div);
+            });
+        }
+
+        // --- LOGICA DO REMETENTE ---
+        async function enviar() {
+            const btn = document.querySelector(".btn-attack");
+            btn.innerText = "Enviando...";
+
+            const payload = {
+                to: document.getElementById("input-to").value,
+                from: document.getElementById("input-from").value,
+                subject: document.getElementById("input-subject").value,
+                text: document.getElementById("input-text").value
+            };
+
+            try {
+                await fetch(API_SEND, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                btn.innerText = "✅ ENVIADO!";
+                setTimeout(() => btn.innerText = "ENVIAR E-MAIL", 2000);
+            } catch (err) {
+                alert("Erro ao disparar e-mail!");
+            }
+        }
+
+        // Inicializa
+        gerarEmail();
+        setInterval(buscarNovosEmails, 1500); // Radar ligado a cada 1.5s
+    </script>
+</body>
+
+</html>
