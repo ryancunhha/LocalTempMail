@@ -25,7 +25,7 @@ const smtpServer = new SMTPServer({
                 return callback(err);
             }
 
-            const emailId = Date.now().toString(); // Dara ATUAL
+            const emailId = Date.now().toString(); // Data ATUAL
             const destinatario = parsed.to.text; // E-Mail de destino
 
             // Montamos um objeto limpo do E-Mail
